@@ -8,46 +8,92 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [totalProducts, setTotalProducts] = useState(0)
+  const [categories, setCategories] = useState([])
+  
+
+  const [currentPage, setCurrentPage] = useState(1)
+  const productsPerPage = 10
 
   useEffect(() => {
     
-    const fetchProducts = async () => {
-
-      try {
-        const response = await fetch(
-          'https://fakestoreapi.com/products'
-        )
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch products')
-        }
-
-        const data = await response.json()
-
-        setProducts(data)
-
-      } catch (err) {
-        setError(err.message)
-
-      } finally {
-        setLoading(false)
-      }
-
-    }
-    fetchProducts()
-  }, [])
-
     
-const categories = [
-  ...new Set(products.map((product) => product.category))
-]
+const fetchProducts = async () => {
 
-const filteredProducts =
-  selectedCategory === 'all'
-    ? products
-    : products.filter(
-        (product) => product.category === selectedCategory
+  try {
+    setLoading(true)
+    setError('')
+
+    const skip = (currentPage - 1) * productsPerPage
+
+    const url =
+    selectedCategory === 'all'
+    ? `https://dummyjson.com/products?limit=${productsPerPage}&skip=${skip}`
+    : `https://dummyjson.com/products/category/${selectedCategory}?limit=${productsPerPage}&skip=${skip}`
+
+const response = await fetch(url)
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch products')
+    }
+
+    const data = await response.json()
+
+    setProducts(data.products)
+    setTotalProducts(data.total)
+
+  } catch (err) {
+    setError(err.message)
+
+  } finally {
+    setLoading(false)
+  }
+
+}
+    fetchProducts()
+
+  }, [currentPage, selectedCategory])
+
+
+  useEffect(() => {
+
+  const fetchCategories = async () => {
+
+    try {
+      const response = await fetch(
+        'https://dummyjson.com/products/category-list'
       )
+
+      const data = await response.json()
+
+      setCategories(data)
+
+    } catch (err) {
+      console.log(err.message)
+    }
+
+  }
+
+  fetchCategories()
+
+}, [])
+
+const totalPages = Math.ceil(totalProducts / productsPerPage)
+
+const handleNext = () => {
+  if (currentPage < totalPages) {
+    setCurrentPage(currentPage + 1)
+  }
+}
+
+const handlePrevious = () => {
+  if (currentPage > 1) {
+    setCurrentPage(currentPage - 1)
+  }
+}
+    
+
+const filteredProducts = products
 
 return (
     <div className="min-h-screen bg-gray-100 p-6">
@@ -59,10 +105,13 @@ return (
     <div className="max-w-7xl mx-auto">
 
     <CategoryFilter
-      categories={categories}
-      selectedCategory={selectedCategory}
-      setSelectedCategory={setSelectedCategory}
-    />
+    categories={categories}
+    selectedCategory={selectedCategory}
+    setSelectedCategory={(category) => {
+    setSelectedCategory(category)
+    setCurrentPage(1)
+  }}
+/>
 
     {loading && (
         <h2 className="text-center text-xl text-blue-600 mt-10">
@@ -90,8 +139,35 @@ return (
     )}
     </div>
 
-  </div>  
+
     
+
+<div className="flex justify-center items-center gap-4 mt-8">
+
+  <button
+    onClick={handlePrevious}
+    disabled={currentPage === 1}
+    className="bg-blue-600 text-white px-5 py-2 rounded-lg disabled:bg-gray-400"
+  >
+    Previous
+  </button>
+
+  <span className="font-semibold text-gray-700">
+    Page {currentPage} / {totalPages}
+  </span>
+
+  <button
+    onClick={handleNext}
+    disabled={currentPage === totalPages}
+    className="bg-blue-600 text-white px-5 py-2 rounded-lg disabled:bg-gray-400"
+  >
+    Next
+  </button>
+
+</div>
+
+
+</div>    
   )
 }
 

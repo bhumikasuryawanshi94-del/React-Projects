@@ -7,7 +7,7 @@ function ProductCard({product}) {
 
 
         <img
-        src={product.image}
+        src={product.thumbnail}
         alt={product.title}
         className="w-full h-48 object-contain mb-4"
       />
